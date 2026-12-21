@@ -33,8 +33,9 @@ The tests cover durable offline storage across a store restart, retry backoff, i
 ## Verification
 
 - All three automated tests passed.
-- A mobile-sized Chrome smoke test passed: save while simulated offline, refresh, reconnect, verify Synced, and refresh again to verify persistence.
-- Expo production exports succeeded for web and Android. The Android bundle was compiled, while interactive testing was performed in Chrome.
+- A mobile-sized Chrome smoke test passed: required-field validation, save during simulated and browser network outages, refresh, reconnect, verify Synced, and refresh again to verify two persisted visits.
+- Android API 35 emulator (Expo Go SDK 54): saved visits with simulated offline mode, force-stopped the app process, reopened it, verified the pending and previously synced visits survived, and restored connectivity to sync both visits.
+- Expo production exports succeeded for web and Android. Standalone APK installation and iOS device testing were outside the verification performed.
 
 ## How it works
 
