@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Fieldnote",
+    "slug": "works-without-signal",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": { "package": "com.fieldnote.visits" },
+    "ios": {
+      "bundleIdentifier": "com.fieldnote.visits",
+      "supportsTablet": true
+    },
+    "web": { "bundler": "metro" }
+  }
+}
