@@ -5,6 +5,16 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fieldnote uses your photo library to attach shop-front photos to visits.",
+          "cameraPermission": "Fieldnote uses your camera to take shop-front photos.",
+          "microphonePermission": false
+        }
+      ]
+    ],
     "android": { "package": "com.fieldnote.visits" },
     "ios": {
       "bundleIdentifier": "com.fieldnote.visits",

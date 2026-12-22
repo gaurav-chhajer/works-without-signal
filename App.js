@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -17,7 +18,10 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { createStub, createVisitStore, isToday } from './src/visits';
+import { savePhoto, getPhotoUri, copyPhoto } from './src/photoStorage';
 
 const palette = {
   background: '#F5F5EF',
@@ -39,7 +43,10 @@ const outcomes = [
 const OFFLINE_KEY = 'fieldnote.demo.offline';
 const connection = { network: false, simulated: false };
 const canSend = () => connection.network && !connection.simulated;
-const store = createVisitStore(AsyncStorage, createStub(AsyncStorage, canSend));
+const store = createVisitStore(
+  AsyncStorage,
+  createStub(AsyncStorage, canSend, copyPhoto)
+);
 
 function Icon({ name, size = 20, color = palette.ink }) {
   return <Ionicons name={name} size={size} color={color} />;
@@ -62,6 +69,20 @@ function Button({ label, icon, onPress, disabled }) {
 }
 function VisitCard({ visit }) {
   const synced = Boolean(visit.syncedAt);
+  const [photoUri, setPhotoUri] = useState(null);
+  useEffect(() => {
+    let active = true;
+    if (visit.photoId) {
+      getPhotoUri(visit.photoId)
+        .then((uri) => {
+          if (active) setPhotoUri(uri);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [visit.photoId]);
   return (
     <View style={styles.card}>
       <View style={styles.cardTop}>
@@ -100,6 +121,14 @@ function VisitCard({ visit }) {
       </View>
       <Text style={styles.outcome}>{visit.outcome}</Text>
       {!!visit.note && <Text style={styles.note}>{visit.note}</Text>}
+      {!!photoUri && (
+        <Image
+          source={{ uri: photoUri }}
+          style={styles.cardPhoto}
+          accessible
+          accessibilityLabel={`Shop front of ${visit.shop}`}
+        />
+      )}
       {!synced && visit.attempts > 0 && (
         <Text style={styles.retryNote}>Saved locally · retry scheduled</Text>
       )}
@@ -110,11 +139,55 @@ function VisitForm({ onBack, onSave }) {
   const [shop, setShop] = useState('');
   const [outcome, setOutcome] = useState('');
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [picking, setPicking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const savingRef = useRef(false);
+  const visitId = useRef(
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
+  async function pickPhoto(camera = false) {
+    setError('');
+    setPicking(true);
+    try {
+      if (camera) {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          setError(
+            'Camera permission is required to take a photo. You can also choose one from your library.'
+          );
+          return;
+        }
+      }
+      const options = { mediaTypes: ['images'], quality: 0.8 };
+      const result = camera
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
+      if (result.canceled) return;
+      const asset = result.assets[0];
+      const context = ImageManipulator.manipulate(asset.uri);
+      if (Math.max(asset.width, asset.height) > 960) {
+        context.resize(
+          asset.width >= asset.height ? { width: 960 } : { height: 960 }
+        );
+      }
+      const rendered = await context.renderAsync();
+      const image = await rendered.saveAsync({
+        format: SaveFormat.JPEG,
+        compress: 0.65,
+        base64: true,
+      });
+      if (!image.base64) throw new Error('Could not read image');
+      setPhoto(image);
+    } catch {
+      setError('Could not add this photo. Please try another image.');
+    } finally {
+      setPicking(false);
+    }
+  }
   async function save() {
-    if (savingRef.current) return;
+    if (savingRef.current || picking) return;
     if (!shop.trim() || !outcome) {
       setError('Enter a shop name and choose an outcome.');
       return;
@@ -123,12 +196,15 @@ function VisitForm({ onBack, onSave }) {
     setSaving(true);
     setError('');
     try {
-      await onSave({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        shop: shop.trim(),
-        outcome,
-        note: note.trim(),
-      });
+      await onSave(
+        {
+          id: visitId.current,
+          shop: shop.trim(),
+          outcome,
+          note: note.trim(),
+        },
+        photo?.base64
+      );
     } catch {
       setError('Could not save on this device. Please try again.');
       setSaving(false);
@@ -147,7 +223,7 @@ function VisitForm({ onBack, onSave }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Back to visits"
-          disabled={saving}
+          disabled={saving || picking}
           onPress={onBack}
           style={styles.back}
         >
@@ -167,6 +243,53 @@ function VisitForm({ onBack, onSave }) {
           maxLength={100}
           editable={!saving}
         />
+        <Text style={styles.label}>
+          Shop front photo <Text style={styles.muted}>(optional)</Text>
+        </Text>
+        {photo ? (
+          <View style={styles.photoPreview}>
+            <Image
+              source={{ uri: photo.uri }}
+              style={styles.cardPhoto}
+              accessible
+              accessibilityLabel="Selected shop front photo"
+            />
+            <Pressable
+              accessibilityRole="button"
+              disabled={saving || picking}
+              onPress={() => setPhoto(null)}
+              style={styles.removePhoto}
+            >
+              <Icon name="trash-outline" color={palette.green} size={17} />
+              <Text style={styles.link}>Remove photo</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.photoActions}>
+            {Platform.OS !== 'web' && (
+              <Pressable
+                accessibilityRole="button"
+                disabled={saving || picking}
+                onPress={() => pickPhoto(true)}
+                style={styles.photoButton}
+              >
+                <Icon name="camera-outline" color={palette.green} />
+                <Text style={styles.photoButtonText}>Take photo</Text>
+              </Pressable>
+            )}
+            <Pressable
+              accessibilityRole="button"
+              disabled={saving || picking}
+              onPress={() => pickPhoto()}
+              style={styles.photoButton}
+            >
+              <Icon name="image-outline" color={palette.green} />
+              <Text style={styles.photoButtonText}>
+                {picking ? 'Adding photo…' : 'Choose photo'}
+              </Text>
+            </Pressable>
+          </View>
+        )}
         <Text style={styles.label}>Outcome</Text>
         {outcomes.map((item) => (
           <Pressable
@@ -218,7 +341,7 @@ function VisitForm({ onBack, onSave }) {
           label={saving ? 'Saving…' : 'Save visit'}
           icon="checkmark"
           onPress={save}
-          disabled={saving}
+          disabled={saving || picking}
         />
       </View>
     </KeyboardAvoidingView>
@@ -305,8 +428,9 @@ function Home() {
     );
     if (!value) sync(true);
   }
-  async function save(entry) {
-    await store.add(entry);
+  async function save(entry, photoBase64) {
+    if (photoBase64) await savePhoto(entry.id, photoBase64);
+    await store.add({ ...entry, photoId: photoBase64 ? entry.id : null });
     setDate(new Date());
     setNotice('Visit saved on this device.');
     setScreen('list');
@@ -704,6 +828,36 @@ const styles = StyleSheet.create({
     minHeight: 53,
   },
   textarea: { minHeight: 110 },
+  cardPhoto: {
+    width: '100%',
+    height: 160,
+    borderRadius: 12,
+    marginTop: 12,
+    backgroundColor: palette.mint,
+    resizeMode: 'cover',
+  },
+  photoActions: { flexDirection: 'row', gap: 10 },
+  photoButton: {
+    flex: 1,
+    minHeight: 52,
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: 12,
+    backgroundColor: palette.white,
+  },
+  photoButtonText: { color: palette.green, fontSize: 14, fontWeight: '600' },
+  photoPreview: { borderRadius: 12 },
+  removePhoto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-end',
+    gap: 2,
+    marginTop: 4,
+  },
   choice: {
     flexDirection: 'row',
     alignItems: 'center',

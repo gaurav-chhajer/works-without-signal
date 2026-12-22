@@ -82,11 +82,15 @@ function createVisitStore(storage, send, now = Date.now) {
 
 // A durable fake server with idempotency by visit ID. The transport can fail
 // before a receipt is written, and replays after a lost acknowledgement are safe.
-function createStub(storage, isOnline) {
+function createStub(storage, isOnline, copyPhoto) {
   return async (visit) => {
     if (!isOnline()) throw new Error('Offline');
     const receipts = JSON.parse((await storage.getItem(RECEIPTS)) || '{}');
     if (Object.hasOwn(receipts, visit.id)) return;
+    if (visit.photoId) {
+      if (!copyPhoto) throw new Error('Photo transport unavailable');
+      await copyPhoto(visit.photoId);
+    }
     if (!isOnline()) throw new Error('Offline');
     receipts[visit.id] = {
       id: visit.id,
@@ -94,6 +98,7 @@ function createStub(storage, isOnline) {
       outcome: visit.outcome,
       note: visit.note,
       createdAt: visit.createdAt,
+      photoId: visit.photoId ?? null,
     };
     await storage.setItem(RECEIPTS, JSON.stringify(receipts));
   };

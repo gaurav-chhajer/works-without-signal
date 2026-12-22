@@ -70,3 +70,48 @@ test('today uses the local calendar date', () => {
   assert.equal(isToday(new Date(2026, 11, 21, 0, 1).getTime(), today), true);
   assert.equal(isToday(new Date(2026, 11, 20, 23, 59).getTime(), today), false);
 });
+
+test('photo sync retries and acknowledges only after the attachment is copied', async () => {
+  const storage = memoryStorage();
+  const photoId = entry.id;
+  let online = false;
+  let failCopy = true;
+  let now = 1000;
+  await storage.setItem(`photo.${photoId}`, 'shop-photo-bytes');
+  const stub = createStub(
+    storage,
+    () => online,
+    async (id) => {
+      if (failCopy) throw new Error('Photo upload interrupted');
+      await storage.setItem(
+        `receipt-photo.${id}`,
+        await storage.getItem(`photo.${id}`)
+      );
+    }
+  );
+  let store = createVisitStore(storage, stub, () => now);
+  await store.load();
+  await store.add({ ...entry, photoId });
+  await store.sync();
+  store = createVisitStore(storage, stub, () => now);
+  await store.load();
+  assert.equal(store.getVisits()[0].photoId, photoId);
+  online = true;
+  now += 2000;
+  await store.sync();
+  assert.equal(store.getVisits()[0].syncedAt, null);
+  assert.equal(await storage.getItem('fieldnote.stub.receipts.v1'), null);
+  failCopy = false;
+  now += 4000;
+  await store.sync();
+  assert.equal(store.getVisits()[0].syncedAt, now);
+  assert.equal(
+    await storage.getItem(`receipt-photo.${photoId}`),
+    'shop-photo-bytes'
+  );
+  assert.equal(
+    JSON.parse(await storage.getItem('fieldnote.stub.receipts.v1'))[entry.id]
+      .photoId,
+    photoId
+  );
+});
