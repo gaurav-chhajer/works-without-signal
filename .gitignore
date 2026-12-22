@@ -1,0 +1,8 @@
+node_modules/
+.expo/
+dist/
+.npm-cache/
+.local-tools/
+*.log
+.env*
+.DS_Store
