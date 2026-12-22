@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: fieldnote-works-without-signal
+    runtime: static
+    branch: main
+    buildCommand: npm ci && npm run build:web
+    staticPublishPath: ./dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0

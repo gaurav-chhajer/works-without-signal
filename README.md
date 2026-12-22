@@ -2,7 +2,7 @@
 
 A two-screen, offline-first visit log for field agents. Built with React Native and Expo. Each visit is written to device storage before the app reports success. The sync destination is a durable local fake server.
 
-[Open the live web app](https://gaurav-chhajer.github.io/works-without-signal/). The hosted preview stores visits in the browser on the current device. Use **Simulate offline** to try the offline flow.
+The web preview stores visits in the browser on the current device. Use **Simulate offline** to try the offline flow.
 
 ## Demo
 
@@ -20,7 +20,7 @@ npm ci && npm start
 
 Press `w` to open the web preview, `a` for a running Android emulator, or `i` for an iOS simulator on macOS. On a phone, use an Expo Go build compatible with Expo SDK 54. The web preview is also available via `npm run web` after installing dependencies.
 
-To update the hosted web version, run `npm run deploy:web` with a GitHub account that has push access to the repository. It exports the production bundle for the project URL and publishes it to the `gh-pages` branch.
+The `render.yaml` Blueprint configures a Render static site using `npm ci && npm run build:web` and publishes the `dist` directory. No backend or paid compute instance is required.
 
 ## Try the offline flow
 
