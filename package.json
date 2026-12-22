@@ -8,7 +8,8 @@
     "android": "expo start --android",
     "web": "expo start --web",
     "test": "node tests/visits.test.js",
-    "build:web": "expo export --platform web"
+    "build:web": "expo export --platform web",
+    "deploy:web": "node scripts/deploy-web.cjs"
   },
   "engines": {
     "node": ">=22"
@@ -29,6 +30,7 @@
     "react-native-web": "~0.21.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2"
+    "@babel/core": "^7.25.2",
+    "gh-pages": "^6.3.0"
   }
 }

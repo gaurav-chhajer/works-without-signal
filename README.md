@@ -2,6 +2,8 @@
 
 A two-screen, offline-first visit log for field agents. Built with React Native and Expo. Each visit is written to device storage before the app reports success. The sync destination is a durable local fake server.
 
+[Open the live web app](https://gaurav-chhajer.github.io/works-without-signal/). The hosted preview stores visits in the browser on the current device. Use **Simulate offline** to try the offline flow.
+
 ## Demo
 
 [Watch the 23-second app walkthrough](docs/fieldnote-demo.webm?raw=true). It shows an offline visit with a shop-front photo, a reload, automatic sync after reconnecting, and the saved visit after another reload.
@@ -17,6 +19,8 @@ npm ci && npm start
 ```
 
 Press `w` to open the web preview, `a` for a running Android emulator, or `i` for an iOS simulator on macOS. On a phone, use an Expo Go build compatible with Expo SDK 54. The web preview is also available via `npm run web` after installing dependencies.
+
+To update the hosted web version, run `npm run deploy:web` with a GitHub account that has push access to the repository. It exports the production bundle for the project URL and publishes it to the `gh-pages` branch.
 
 ## Try the offline flow
 
