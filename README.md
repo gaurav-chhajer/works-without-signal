@@ -2,7 +2,7 @@
 
 A two-screen, offline-first visit log for field agents. Built with React Native and Expo. Each visit is written to device storage before the app reports success. The sync destination is a durable local fake server.
 
-The web preview stores visits in the browser on the current device. Use **Simulate offline** to try the offline flow.
+[Open the live Render app](https://fieldnote-works-without-signal.onrender.com/). The web preview stores visits in the browser on the current device. Use **Simulate offline** to try the offline flow.
 
 ## Demo
 
@@ -44,6 +44,7 @@ The tests cover durable offline storage across a store restart, retry backoff, i
 
 - All four automated tests passed.
 - Photo upload, offline save, photo persistence after reload, and sync of identical JPEG bytes to the stub were verified in Chrome. The recording captures that flow.
+- The public Render site passed an end-to-end Chrome test for icon loading, attaching a photo, saving while simulated offline, reloading, and syncing after reconnection.
 - A mobile-sized Chrome smoke test passed: required-field validation, save during simulated and browser network outages, refresh, reconnect, verify Synced, and refresh again to verify two persisted visits.
 - Android API 35 emulator (Expo Go SDK 54): saved visits with simulated offline mode, force-stopped the app process, reopened it, verified the pending and previously synced visits survived, and restored connectivity to sync both visits.
 - Android camera capture was also tested: permitted camera access, captured the emulator's camera scene, saved the visit offline, force-stopped and reopened the app, verified the photo and pending status survived, then reconnected and verified the visit and photo were synced.
