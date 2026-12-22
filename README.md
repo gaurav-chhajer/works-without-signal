@@ -20,7 +20,7 @@ npm ci && npm start
 
 Press `w` to open the web preview, `a` for a running Android emulator, or `i` for an iOS simulator on macOS. On a phone, use an Expo Go build compatible with Expo SDK 54. The web preview is also available via `npm run web` after installing dependencies.
 
-The `render.yaml` Blueprint configures a Render static site using `npm ci && npm run build:web` and publishes the `dist` directory. No backend or paid compute instance is required.
+The `render.yaml` Blueprint configures a Render static site using `npm ci && npm run build:web` and publishes the `dist` directory. No backend or paid compute instance is required. [Deploy to Render](https://render.com/deploy?repo=https://github.com/gaurav-chhajer/works-without-signal).
 
 ## Try the offline flow
 
