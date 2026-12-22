@@ -40,6 +40,10 @@ npm test
 
 The tests cover durable offline storage across a store restart, retry backoff, idempotent replay after a lost acknowledgement, overlapping sync requests, filtering visits using the local calendar day, and retrying interrupted photo sync before acknowledging the visit.
 
+## How I used Codex
+
+I guided the project requirements, requested the optional photo and recording features, and chose Render for the live deployment. Codex assisted with the initial React Native implementation and helped improve offline persistence, sync retries, photo handling, automated tests, and deployment verification. I used it as a coding partner throughout the iterative development and review process.
+
 ## Verification
 
 - All four automated tests passed.
