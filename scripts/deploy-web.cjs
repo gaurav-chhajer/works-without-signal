@@ -11,11 +11,20 @@ execFileSync(
   }
 );
 
-ghPages.publish('dist', { nojekyll: true }, (error) => {
-  if (error) {
-    console.error(error);
-    process.exitCode = 1;
-  } else {
-    console.log('Published web build to gh-pages.');
+ghPages.publish(
+  'dist',
+  {
+    nojekyll: true,
+    // Expo's generated font paths contain node_modules, which the source
+    // repository ignores. Include the exported assets explicitly.
+    beforeAdd: (git) => git.exec('add', '--force', '--', 'assets'),
+  },
+  (error) => {
+    if (error) {
+      console.error(error);
+      process.exitCode = 1;
+    } else {
+      console.log('Published web build to gh-pages.');
+    }
   }
-});
+);

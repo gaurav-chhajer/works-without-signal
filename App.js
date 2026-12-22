@@ -41,6 +41,11 @@ const outcomes = [
   'Shop closed',
 ];
 const OFFLINE_KEY = 'fieldnote.demo.offline';
+if (Platform.OS === 'web' && typeof window !== 'undefined') {
+  // NetInfo's web default probes the domain root. A GitHub project site is
+  // served below that root, so probe the app's own URL instead.
+  NetInfo.configure({ reachabilityUrl: window.location.href });
+}
 const connection = { network: false, simulated: false };
 const canSend = () => connection.network && !connection.simulated;
 const store = createVisitStore(
